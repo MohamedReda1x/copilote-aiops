@@ -1,0 +1,84 @@
+# Labo local uniquement : mots de passe volontairement simples, ports limités à 127.0.0.1
+name: copilote-aiops
+
+services:
+  mysql:
+    image: mysql:8.4
+    command: ["--max-connections=20", "--log-error-verbosity=3"]
+    environment:
+      MYSQL_ROOT_PASSWORD: root_labo
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: wp_labo
+    volumes:
+      - db:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot_labo"]
+      interval: 60s
+      start_period: 120s
+      start_interval: 3s
+      retries: 5
+    mem_limit: 768m
+
+  wordpress:
+    image: wordpress:php8.3-apache
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      WORDPRESS_DB_HOST: mysql
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wp_labo
+      WORDPRESS_DB_NAME: wordpress
+    ports: ["127.0.0.1:8080:80"]
+    volumes: [wp:/var/www/html]
+    mem_limit: 512m
+
+  mysqld-exporter:
+    image: prom/mysqld-exporter:v0.17.2
+    command: ["--mysqld.address=mysql:3306", "--mysqld.username=exporter"]
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: exporter_labo
+    depends_on:
+      mysql:
+        condition: service_healthy
+    mem_limit: 64m
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.27.0
+    mem_limit: 64m
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes: [./prometheus.yml:/etc/prometheus/prometheus.yml:ro]
+    ports: ["127.0.0.1:9090:9090"]
+    mem_limit: 256m
+
+  loki:
+    image: grafana/loki:3.5.0
+    mem_limit: 384m
+
+  alloy:
+    image: grafana/alloy:v1.9.0
+    command: ["run", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./journal:/journal:ro
+    mem_limit: 256m
+
+  grafana:
+    image: grafana/grafana:12.0.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin_labo
+    volumes:
+      - ./datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ./grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ./grafana/copilote.json:/var/lib/grafana/dashboards/copilote.json:ro
+    ports: ["127.0.0.1:3000:3000"]
+    mem_limit: 384m
+
+volumes:
+  db:
+  wp:
