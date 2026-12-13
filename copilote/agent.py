@@ -1,5 +1,6 @@
 """Graphe LangGraph : enquêter -> garde-fou -> validation humaine -> réparer."""
 import json
+import os
 import time
 from datetime import datetime, timezone
 from typing import Callable, TypedDict
@@ -14,6 +15,7 @@ from .actions import ACTION_PAR_CAUSE, ACTIONS, PRECONDITION, RACINE, verifier_a
 from .regles import valeur
 
 MODELE = "claude-haiku-5-5"
+MODELE_GEMINI = "gemini-3.8-flash"
 PRIX_ENTREE, PRIX_SORTIE = 0.10, 0.50  # $ par million de tokens, à revérifier
 ETAPES_MAX = 8
 JOURNAL = RACINE / "journal" / "agent.jsonl"
@@ -161,5 +163,15 @@ async def lancer(modele, grafana, approuver: Callable[[dict], bool], executer_ac
 
 
 def modele_reel():
-    from langchain_anthropic import ChatAnthropic
-    return ChatAnthropic(model=MODELE, max_tokens=2000, max_retries=3, timeout=60)
+    """Claude si ANTHROPIC_API_KEY est renseignée, sinon Gemini (offre gratuite)."""
+    global PRIX_ENTREE, PRIX_SORTIE
+    if os.getenv("ANTHROPIC_API_KEY"):
+        from langchain_anthropic import ChatAnthropic
+        return ChatAnthropic(model=MODELE, max_tokens=2000, max_retries=3, timeout=60)
+    from langchain_core.rate_limiters import InMemoryRateLimiter
+    from langchain_google_genai import ChatGoogleGenerativeAI
+    PRIX_ENTREE = PRIX_SORTIE = 0.0
+    # Offre gratuite limitée à quelques requêtes par minute
+    limiteur = InMemoryRateLimiter(requests_per_second=4 / 60, max_bucket_size=1)
+    return ChatGoogleGenerativeAI(model=MODELE_GEMINI, max_tokens=2000, max_retries=6,
+                                  timeout=60, rate_limiter=limiteur)
