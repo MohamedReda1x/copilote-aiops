@@ -195,3 +195,13 @@ def test_delai_grafana(monkeypatch):
     monkeypatch.setattr(outils, "DELAI_S", 0.01)
     reponse = asyncio.run(outils.Grafana(SessionLente()).metrique("mysql_up"))
     assert reponse.startswith("ERREUR")
+
+
+
+def test_choix_du_modele(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("GOOGLE_API_KEY", "cle-test")
+    monkeypatch.setattr(agent, "PRIX_ENTREE", 0.10)
+    assert agent.modele_reel().model.endswith(agent.MODELE_GEMINI) and agent.PRIX_ENTREE == 0
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "cle-test")
+    assert agent.modele_reel().model == agent.MODELE
