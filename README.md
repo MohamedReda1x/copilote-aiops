@@ -17,7 +17,7 @@ désigne la cause d'un incident et propose une réparation qu'un humain valide.
     python -m venv .venv
     .\.venv\Scripts\Activate.ps1
     pip install -r requirements.txt
-    copy .env.example .env        # puis y coller ANTHROPIC_API_KEY
+    copy .env.example .env        # puis y coller ANTHROPIC_API_KEY ou GOOGLE_API_KEY
     docker compose up -d
     python labo.py init           # installe WordPress, crée le jeton Grafana
     python labo.py essai          # vérifie les pannes, sans aucun token (environ 8 min)
@@ -64,6 +64,8 @@ Tableau de bord : http://localhost:3000 (admin / admin_labo), « Copilote AIOps 
 ## Limites
 
 - Labo local : mots de passe en clair, à ne jamais exposer.
+- Avec Gemini en offre gratuite, les requêtes sont limitées à 4 par minute (diagnostic plus
+  lent) et Google peut utiliser les échanges pour améliorer ses produits.
 - Alloy monte la socket Docker, ce qui donne un large accès à la machine.
 - Pannes simples et provoquées une par une : les règles devraient en réussir la plupart.
   L'écart avec l'agent se joue surtout sur le cas non prévu.
