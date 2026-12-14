@@ -37,7 +37,7 @@ def connexions_saturees():
 
 def memoire_php():
     compose("exec", "-T", "wordpress", "sh", "-c",
-            f"echo 'php_admin_value memory_limit 6M' > {CONF_PANNE_PHP} && apache2ctl -k graceful")
+            f"printf 'php_admin_value memory_limit 6M\\nphp_admin_flag opcache.enable Off\\n' > {CONF_PANNE_PHP} && apache2ctl -k graceful")
 
 
 def acces_bdd_refuse():
