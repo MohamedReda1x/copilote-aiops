@@ -173,5 +173,5 @@ def modele_reel():
     PRIX_ENTREE = PRIX_SORTIE = 0.0
     # Offre gratuite limitée à quelques requêtes par minute
     limiteur = InMemoryRateLimiter(requests_per_second=4 / 60, max_bucket_size=1)
-    return ChatGoogleGenerativeAI(model=MODELE_GEMINI, max_tokens=2000, max_retries=6,
+    return ChatGoogleGenerativeAI(model=os.getenv("GEMINI_MODEL") or MODELE_GEMINI, max_tokens=2000, max_retries=6,
                                   timeout=60, rate_limiter=limiteur)

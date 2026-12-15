@@ -86,6 +86,8 @@ async def essai(nom: str, modele) -> dict:
             except OSError:
                 pass
     except Exception as e:  # un essai raté ne doit pas interrompre la série
+        while isinstance(e, ExceptionGroup) and e.exceptions:
+            e = e.exceptions[0]
         ligne["erreur"] = f"{type(e).__name__} : {e}"[:300]
     return ligne
 
